@@ -180,11 +180,11 @@
     font-weight: 600; color: var(--ink); display: inline-block;
   }
   .term .tip {
-    display: none; position: absolute; bottom: calc(100% + 8px); left: 50%;
+    display: none; position: absolute; top: calc(100% + 8px); left: 50%;
     transform: translateX(-50%); background: var(--dark); color: #f8fafc;
     font-size: 0.82rem; font-weight: 400; line-height: 1.45;
     padding: 0.55rem 0.8rem; border-radius: 10px; width: max-content; max-width: 280px;
-    z-index: 30; box-shadow: 0 8px 20px rgba(15, 23, 42, 0.25); pointer-events: none;
+    z-index: 50; box-shadow: 0 8px 20px rgba(15, 23, 42, 0.25); pointer-events: none;
   }
   .term:hover .tip, .term:focus .tip { display: block; }
 
@@ -456,8 +456,7 @@
             <rect x="426" y="116" width="140" height="18" rx="9" fill="#ffffff" stroke="#cbd5e1" />
             <text x="496" y="128" text-anchor="middle" font-size="8.8" fill="#334155">>=4 MCCs + MMSE &lt;=24</text>
             <!-- Grounding Reasoning Line -->
-            <text x="48" y="150" font-size="9.5" font-weight="700" fill="#0d6e6e">gpt-6-luna (ontology-grounded):</text>
-            <text x="206" y="150" font-size="9.5" fill="#52637a">Men &gt;=65 with AD + AFib, excluding Amyloid PET (433112001) &amp; Hemodialysis (302497006).</text>
+            <text x="48" y="150" font-size="9.4" fill="#52637a"><tspan font-weight="700" fill="#0d6e6e">gpt-6-luna (ontology-grounded):</tspan> Men &gt;=65 with AD + AFib, excluding Amyloid PET (433112001) &amp; Hemodialysis (302497006).</text>
             <!-- Callout 2 -->
             <circle cx="580" cy="125" r="10" fill="#0f172a" />
             <text x="580" y="129" text-anchor="middle" font-size="10" font-weight="700" fill="#ffffff">2</text>
@@ -529,9 +528,8 @@
           <!-- Bottom Mini Pipeline Ribbon -->
           <g class="a3">
             <rect x="34" y="354" width="792" height="56" rx="10" fill="#0f172a" />
-            <text x="52" y="376" font-size="9.5" font-weight="700" fill="#99f6e4">UNDER THE HOOD:</text>
-            <text x="158" y="376" font-size="9.5" fill="#e2e8f0">Plain English  --&gt;  gpt-6-luna JSON  --&gt;  16-MCC &amp; SNOMED Whitelist  --&gt;  POST /fhir/Group/$cohort (EXISTS / NOT EXISTS)</text>
-            <text x="52" y="396" font-size="9" fill="#94a3b8">Equivalent FHIR query: GET /fhir/Patient?gender=male&amp;birthdate=le1961-12-31&amp;_has:Condition:patient:code=26929004,49436004&amp;_has:Procedure:patient:code:not=433112001,302497006</text>
+            <text x="50" y="376" font-size="9.3" fill="#e2e8f0"><tspan font-weight="700" fill="#99f6e4">UNDER THE HOOD: </tspan>Plain English --&gt; gpt-6-luna JSON --&gt; 16-MCC &amp; SNOMED Whitelist --&gt; POST /fhir/Group/$cohort (EXISTS / NOT EXISTS)</text>
+            <text x="50" y="396" font-size="8.6" font-family="monospace" fill="#94a3b8">GET /fhir/Patient?gender=male&amp;birthdate=le1961-12-31&amp;_has:Condition:code=26929004,49436004&amp;_has:Procedure:code:not=433112001,302497006</text>
           </g>
         </svg>
       </div>

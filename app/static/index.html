@@ -1075,6 +1075,8 @@ Plan: Continue donepezil, apixaban, lisinopril, and metformin.</textarea>
     async function runNLQuery() {
       const prompt = document.getElementById("nl-query-input").value.trim();
       if (!prompt) { runStructuredCohort(); return; }
+      const scenIdx = SCENARIOS.indexOf(prompt);
+      document.querySelectorAll(".scenario-pill").forEach((p, idx) => p.classList.toggle("active", idx === scenIdx));
       const btn = document.getElementById("btn-run-cohort");
       const prevLabel = btn.textContent;
       btn.disabled = true;
