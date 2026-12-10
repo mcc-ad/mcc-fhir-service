@@ -33,6 +33,8 @@ uv pip install --python .venv/bin/python -r requirements.txt
 .venv/bin/pytest -v
 
 # 3. Start FHIR R4 REST API + Interactive Workbench on http://localhost:8080
+#    (Optional: export OPENAI_API_KEY and OPENAI_MODEL=gpt-6-luna for ontology-grounded LLM cohort parsing;
+#     falls back seamlessly to deterministic rule-based parsing when unset.)
 .venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8080
 
 # 4. (Optional) Start MCP Server (stdio or SSE on port 8100)

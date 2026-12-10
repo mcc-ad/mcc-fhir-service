@@ -12,6 +12,7 @@ Exposes:
 
 from __future__ import annotations
 
+import os
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -24,7 +25,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from app import __version__
-from app.cohort_engine import execute_cohort_query, parse_nl_cohort_query
+from app.cohort_engine import execute_cohort_query, parse_nl_cohort_query_with_llm
 from app.db import get_conn, get_fhir_metadata, get_fhir_metadata_bulk, get_table_counts
 from app.dqd_auditor import run_dqd_audit, run_roundtrip_fidelity_benchmark
 from app.fhir_mapper import (
@@ -101,6 +102,7 @@ class ExtractNoteRequest(BaseModel):
 class NLQueryRequest(BaseModel):
     prompt: str
     limit: int = Field(default=50, ge=1, le=2000)
+    use_llm: bool = True
 
 
 # ---------------------------------------------------------------------------
@@ -129,6 +131,8 @@ def health() -> dict[str, Any]:
         "vulcan_ig_version": VULCAN_IG_VERSION,
         "mcc_categories": ont.raw["total_categories"],
         "mcc_snomed_mappings": ont.raw["total_mappings"],
+        "nl_llm_enabled": bool(os.getenv("OPENAI_API_KEY", "").strip()),
+        "nl_llm_model": (os.getenv("OPENAI_MODEL", "gpt-6-luna").strip() or "gpt-6-luna") if os.getenv("OPENAI_API_KEY", "").strip() else None,
         "table_counts": counts,
     }
 
@@ -548,7 +552,7 @@ def api_ontology_search(q: str = Query(..., min_length=1), limit: int = 25) -> d
 
 @app.post("/api/nl-query")
 def api_nl_query(req: NLQueryRequest, request: Request) -> dict[str, Any]:
-    parsed = parse_nl_cohort_query(req.prompt)
+    parsed = parse_nl_cohort_query_with_llm(req.prompt, use_llm=req.use_llm)
     with get_conn() as conn:
         result = execute_cohort_query(
             conn,

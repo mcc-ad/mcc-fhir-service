@@ -474,6 +474,8 @@
           <button class="scenario-pill" onclick="loadScenario(3, this)">AFib + heart failure, excl. hemodialysis</button>
         </div>
 
+        <div id="nl-parse-meta" style="display:none; margin-top:10px; font-size:12.5px; color:var(--muted);"></div>
+
         <div class="criteria-bar" id="criteria-bar">
           <div id="active-chips" style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;"></div>
           <div class="add-filter-wrap">
@@ -1073,7 +1075,9 @@ Plan: Continue donepezil, apixaban, lisinopril, and metformin.</textarea>
       const prompt = document.getElementById("nl-query-input").value.trim();
       if (!prompt) { runStructuredCohort(); return; }
       const btn = document.getElementById("btn-run-cohort");
+      const prevLabel = btn.textContent;
       btn.disabled = true;
+      btn.textContent = "Searching...";
       try {
         const data = await api("/api/nl-query", {
           method: "POST", headers: { "Content-Type": "application/json" },
@@ -1090,13 +1094,25 @@ Plan: Continue donepezil, apixaban, lisinopril, and metformin.</textarea>
         state.min_mcc_count = pc.min_mcc_count;
         state.max_mmse = pc.max_mmse;
         syncPopoverInputs();
+        const metaEl = document.getElementById("nl-parse-meta");
+        if (metaEl) {
+          if (pc.parser_mode === "llm" && pc.model) {
+            metaEl.style.display = "block";
+            metaEl.innerHTML = `<strong style="color:var(--accent);">${escapeHtml(pc.model)}</strong> (ontology-grounded)${pc.reasoning ? `: ${escapeHtml(pc.reasoning)}` : ""}`;
+          } else {
+            metaEl.style.display = "none";
+          }
+        }
         renderCohortResults(data.cohort_result);
       } finally {
         btn.disabled = false;
+        btn.textContent = prevLabel;
       }
     }
 
     async function runStructuredCohort() {
+      const metaEl = document.getElementById("nl-parse-meta");
+      if (metaEl) metaEl.style.display = "none";
       const res = await api("/fhir/Group/$cohort", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...state, limit: 100 })

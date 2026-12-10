@@ -10,10 +10,15 @@ Solves two core FHIR-over-OMOP cohort discovery blockers:
 
 from __future__ import annotations
 
+import json
+import os
 import re
 import sqlite3
 from datetime import datetime, timezone
+from functools import lru_cache
 from typing import Any
+
+import httpx
 
 from app.db import get_fhir_metadata_bulk
 from app.fhir_mapper import make_bundle, person_row_to_fhir
@@ -458,4 +463,176 @@ def parse_nl_cohort_query(prompt: str) -> dict[str, Any]:
         "min_mcc_count": min_mcc_count,
         "max_mmse": max_mmse,
         "min_mmse": min_mmse,
+        "parser_mode": "deterministic",
+        "model": None,
+        "reasoning": None,
     }
+
+
+_LLM_SYSTEM_PROMPT = """You are a clinical informatics FHIR/OMOP cohort query translator.
+Convert the user's plain-English clinical cohort request into a strict JSON object grounded ONLY in the allowed canonical ontology codes below. Never invent codes or slugs.
+
+Allowed condition slugs (for include_conditions and exclude_conditions):
+- alzheimers_disease (Alzheimer's disease / AD / dementia)
+- mci (Mild cognitive impairment / MCI / early memory impairment)
+- sleep_apnea (Obstructive sleep apnea / OSA)
+- hypertension (Hypertension / HTN / high blood pressure)
+- diabetes_mellitus (Diabetes mellitus / T2DM / type 2 diabetes)
+- coronary_artery_disease (Coronary artery disease / CAD / ischemic heart disease)
+- heart_failure (Heart failure / CHF)
+- chronic_kidney_disease (Chronic kidney disease / CKD / renal failure)
+- copd (COPD / chronic obstructive pulmonary disease / emphysema)
+- osteoporosis (Osteoporosis / low bone density)
+- depression (Depression / major depressive disorder)
+- stroke (Stroke / CVA / cerebrovascular accident / TIA)
+- atrial_fibrillation (Atrial fibrillation / AFib / irregular heartbeat)
+- hyperlipidemia (Hyperlipidemia / high cholesterol / dyslipidemia)
+- thyroid_disorders (Thyroid disorders / hypothyroidism / hyperthyroidism)
+- parkinson_s_disease (Parkinson's disease / parkinsonism)
+- arthritis (Arthritis / osteoarthritis / rheumatoid arthritis)
+- cancer (Cancer / malignancy / neoplasm)
+- anemia (Anemia)
+
+Allowed SNOMED CT procedure codes (for include_procedures and exclude_procedures):
+- "816077007": Magnetic resonance imaging of brain without contrast (Brain MRI / head MRI / brain scan)
+- "433112001": Positron emission tomography of brain with amyloid radiotracer (Amyloid PET / brain PET scan)
+- "165197003": Neuropsychological testing and cognitive assessment (neuropsych / cognitive battery)
+- "40701008": Echocardiography transthoracic (echocardiogram / heart ultrasound)
+- "41976001": Cardiac catheterization (coronary angiography / heart cath)
+- "73761001": Colonoscopy
+- "108290001": Radiation oncology treatment (radiation therapy / radiotherapy)
+- "302497006": Hemodialysis (dialysis)
+
+Return ONLY a JSON object with these exact keys:
+{
+  "include_conditions": [string],
+  "exclude_conditions": [string],
+  "include_procedures": [string],
+  "exclude_procedures": [string],
+  "gender": "female" | "male" | null,
+  "min_age": integer | null,
+  "max_age": integer | null,
+  "min_mcc_count": integer | null,
+  "max_mmse": number | null,
+  "min_mmse": number | null,
+  "reasoning": string (1 concise sentence summarizing the clinical criteria mapped)
+}
+Rules:
+- Interpret "over N", "older than N", "aged N+", or "age >= N" as min_age=N (inclusive), and "under N" or "below N" as max_age=N (inclusive).
+- Interpret "elderly" or "seniors" as min_age=65 unless a specific age is stated.
+- Only set fields explicitly implied by the prompt."""
+
+
+@lru_cache(maxsize=256)
+def _call_llm_cohort_parser(prompt_clean: str, model: str, base_url: str, api_key: str) -> dict[str, Any]:
+    resp = httpx.post(
+        f"{base_url.rstrip('/')}/chat/completions",
+        headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+        json={
+            "model": model,
+            "response_format": {"type": "json_object"},
+            "max_completion_tokens": 400,
+            "messages": [
+                {"role": "system", "content": _LLM_SYSTEM_PROMPT},
+                {"role": "user", "content": prompt_clean},
+            ],
+        },
+        timeout=15.0,
+    )
+    resp.raise_for_status()
+    content = resp.json()["choices"][0]["message"]["content"]
+    return json.loads(content)
+
+
+def _sanitize_llm_criteria(raw: dict[str, Any], original_prompt: str, model: str) -> dict[str, Any]:
+    """Enforce strict ontology whitelisting so no hallucinated code can enter SQL/FHIR."""
+    ont = get_ontology()
+    allowed_conds = set(ont.by_slug.keys()) | set(ADRD_CONCEPTS.keys())
+    allowed_procs = {p["snomed_code"] for p in SNOMED_PROCEDURES}
+
+    def _clean_conds(items: Any) -> list[str]:
+        if not isinstance(items, list):
+            return []
+        out: list[str] = []
+        for x in items:
+            s = str(x).strip().lower()
+            if s in allowed_conds and s not in out:
+                out.append(s)
+            else:
+                cat = ont.resolve_category(s)
+                if cat and cat["slug"] not in out:
+                    out.append(cat["slug"])
+        return out
+
+    def _clean_procs(items: Any) -> list[str]:
+        if not isinstance(items, list):
+            return []
+        out: list[str] = []
+        for x in items:
+            s = str(x).strip()
+            if s in allowed_procs and s not in out:
+                out.append(s)
+        return out
+
+    inc_c = _clean_conds(raw.get("include_conditions"))
+    exc_c = [c for c in _clean_conds(raw.get("exclude_conditions")) if c not in inc_c]
+    inc_p = _clean_procs(raw.get("include_procedures"))
+    exc_p = [p for p in _clean_procs(raw.get("exclude_procedures")) if p not in inc_p]
+
+    g_raw = str(raw.get("gender") or "").strip().lower()
+    gender = g_raw if g_raw in {"female", "male"} else None
+
+    def _bound_int(v: Any, lo: int, hi: int) -> int | None:
+        if v is None or isinstance(v, bool):
+            return None
+        try:
+            n = int(round(float(v)))
+            return n if lo <= n <= hi else None
+        except (TypeError, ValueError):
+            return None
+
+    def _bound_float(v: Any, lo: float, hi: float) -> float | None:
+        if v is None or isinstance(v, bool):
+            return None
+        try:
+            n = float(v)
+            return round(n, 1) if lo <= n <= hi else None
+        except (TypeError, ValueError):
+            return None
+
+    reasoning = str(raw.get("reasoning") or "").strip()[:240] or None
+
+    return {
+        "original_prompt": original_prompt,
+        "include_conditions": inc_c,
+        "exclude_conditions": exc_c,
+        "include_procedures": inc_p,
+        "exclude_procedures": exc_p,
+        "gender": gender,
+        "min_age": _bound_int(raw.get("min_age"), 18, 110),
+        "max_age": _bound_int(raw.get("max_age"), 18, 110),
+        "min_mcc_count": _bound_int(raw.get("min_mcc_count"), 1, 16),
+        "max_mmse": _bound_float(raw.get("max_mmse"), 0.0, 30.0),
+        "min_mmse": _bound_float(raw.get("min_mmse"), 0.0, 30.0),
+        "parser_mode": "llm",
+        "model": model,
+        "reasoning": reasoning,
+    }
+
+
+def parse_nl_cohort_query_with_llm(prompt: str, use_llm: bool = True) -> dict[str, Any]:
+    """Parse clinical natural-language cohort query using an ontology-grounded LLM (gpt-6-luna)
+    when OPENAI_API_KEY is configured, with seamless deterministic rule-based fallback."""
+    api_key = os.getenv("OPENAI_API_KEY", "").strip()
+    if not use_llm or not api_key:
+        return parse_nl_cohort_query(prompt)
+
+    model = os.getenv("OPENAI_MODEL", "gpt-6-luna").strip() or "gpt-6-luna"
+    base_url = os.getenv("OPENAI_BASE_URL", "https://api.openai.com/v1").strip() or "https://api.openai.com/v1"
+    try:
+        raw = _call_llm_cohort_parser(prompt.strip(), model, base_url, api_key)
+        return _sanitize_llm_criteria(raw, prompt, model)
+    except Exception:
+        fallback = parse_nl_cohort_query(prompt)
+        fallback["parser_mode"] = "deterministic_fallback"
+        return fallback

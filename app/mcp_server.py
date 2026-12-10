@@ -21,7 +21,7 @@ try:
 except ImportError:  # pragma: no cover - fallback for mcp<2
     from mcp.server.fastmcp import FastMCP as _MCPServerClass  # type: ignore
 
-from app.cohort_engine import execute_cohort_query, parse_nl_cohort_query
+from app.cohort_engine import execute_cohort_query, parse_nl_cohort_query_with_llm
 from app.db import get_conn, get_fhir_metadata, get_table_counts
 from app.dqd_auditor import run_dqd_audit, run_roundtrip_fidelity_benchmark
 from app.fhir_mapper import (
@@ -151,7 +151,7 @@ def build_mcc_cohort(
 @mcp.tool()
 def nl_to_fhir_cohort(prompt: str, limit: int = 20) -> str:
     """Translate a natural-language cohort question into grounded FHIR R4 criteria and execute it over OMOP v5.4."""
-    parsed = parse_nl_cohort_query(prompt)
+    parsed = parse_nl_cohort_query_with_llm(prompt)
     with get_conn() as conn:
         result = execute_cohort_query(
             conn,

@@ -1,3 +1,7 @@
+# Secrets & local environment files (NEVER commit API keys)
+.env
+.env.*
+
 # Exclude manuscript drafts, figures, and local benchmark outputs
 paper/
 
