@@ -957,15 +957,15 @@
           <button type="button" class="copy-btn" onclick="copyPre('curl-recipe', this)">Copy curl</button>
         </div>
         <pre id="curl-recipe"># 1. Natural-language ontology-grounded cohort search (gpt-6-luna + SNOMED whitelist)
-curl -s -X POST https://mcc-fhir-765428358644.us-central1.run.app/api/nl-query \
+curl -s -X POST https://mccfhir.cloud.run/api/nl-query \
   -H "Content-Type: application/json" \
   -d '{"prompt":"Female patients over 70 with hypertension and diabetes excluding stroke and without cardiac catheterization"}'
 
 # 2. Fixed Procedure SNOMED exclusion (exclude Brain MRI 816077007)
-curl -s "https://mcc-fhir-765428358644.us-central1.run.app/fhir/Procedure?code:not=816077007&amp;_count=10"
+curl -s "https://mccfhir.cloud.run/fhir/Procedure?code:not=816077007&amp;_count=10"
 
 # 3. Extract affirmed MCCs from a clinical note into a validated FHIR R4 Bundle
-curl -s -X POST https://mcc-fhir-765428358644.us-central1.run.app/fhir/DocumentReference/\$extract-mcc \
+curl -s -X POST https://mccfhir.cloud.run/fhir/DocumentReference/\$extract-mcc \
   -H "Content-Type: application/json" \
   -d '{"text":"78yo female with hypertension and AFib; denies stroke. MMSE: 20/30.","patient_id":"100001"}'</pre>
       </div>
@@ -1081,7 +1081,7 @@ curl -s -X POST https://mcc-fhir-765428358644.us-central1.run.app/fhir/DocumentR
     const pre = document.getElementById('curl-recipe');
     if (pre) {
       pre.textContent = pre.textContent.replaceAll(
-        'https://mcc-fhir-765428358644.us-central1.run.app',
+        'https://mccfhir.cloud.run',
         window.location.origin
       );
     }
