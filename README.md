@@ -16,6 +16,7 @@ A zero-schema-mutation HL7 FHIR R4 REST and Model Context Protocol (MCP) server 
 ## Live Cloud Run Deployment (Zero-PHI Synthetic Demo)
 
 - **Web Workbench (MCC-FHIR Studio):** https://mcc-fhir-765428358644.us-central1.run.app
+- **Visual Interactive Tutorial (`/tutorial`):** https://mcc-fhir-765428358644.us-central1.run.app/tutorial
 - **FHIR R4 CapabilityStatement:** https://mcc-fhir-765428358644.us-central1.run.app/fhir/metadata
 - **OpenAPI / Swagger Docs:** https://mcc-fhir-765428358644.us-central1.run.app/docs
 

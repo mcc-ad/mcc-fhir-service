@@ -117,6 +117,14 @@ def index() -> HTMLResponse:
     return HTMLResponse("<h1>MCC-FHIR R4 + MCP Server</h1><p>Visit <a href='/docs'>/docs</a> or <a href='/fhir/metadata'>/fhir/metadata</a>.</p>")
 
 
+@app.get("/tutorial", response_class=HTMLResponse)
+def tutorial() -> HTMLResponse:
+    html_file = STATIC_DIR / "tutorial.html"
+    if html_file.exists():
+        return HTMLResponse(html_file.read_text(encoding="utf-8"))
+    raise HTTPException(status_code=404, detail="Tutorial page not found")
+
+
 @app.get("/health")
 def health() -> dict[str, Any]:
     with get_conn() as conn:

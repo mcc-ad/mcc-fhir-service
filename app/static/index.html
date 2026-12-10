@@ -438,6 +438,7 @@
       <button class="nav-tab" data-view="notes" onclick="switchView('notes', this)">Notes &amp; FHIR</button>
       <button class="nav-tab" data-view="quality" onclick="switchView('quality', this)">Fidelity &amp; quality</button>
       <button class="nav-tab" data-view="mcp" onclick="switchView('mcp', this)">MCP tools</button>
+      <a class="nav-tab" href="/tutorial" style="text-decoration:none; display:inline-flex; align-items:center;">Tutorial</a>
     </nav>
 
     <div class="topbar-right" id="topbar-right">FHIR R4 &middot; OMOP v5.4</div>
@@ -1361,6 +1362,11 @@ Plan: Continue donepezil, apixaban, lisinopril, and metformin.</textarea>
         ...ont.procedures.map(p => ({ type: "proc", code: p.snomed_code, label: p.name }))
       ];
       await runNLQuery();
+      const hashView = (window.location.hash || "").replace("#", "");
+      if (["notes", "quality", "mcp"].includes(hashView)) {
+        const targetBtn = document.querySelector(`.nav-tab[data-view="${hashView}"]`);
+        switchView(hashView, targetBtn);
+      }
     }
 
     init();
