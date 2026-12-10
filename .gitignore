@@ -1,0 +1,20 @@
+# Exclude manuscript drafts, figures, and local benchmark outputs
+paper/
+
+# Local virtual environments & Python caches
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Generated deterministic synthetic SQLite warehouse (reproducible via scripts/generate_synthetic_omop.py)
+data/*.db
+data/*.db-journal
+data/*.db-wal
+data/*.db-shm
+
+# OS / editor artifacts
+.DS_Store
+.vscode/
+.idea/

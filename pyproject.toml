@@ -1,0 +1,9 @@
+[project]
+name = "mcc-fhir-service"
+version = "1.0.0"
+description = "Dual-protocol HL7 FHIR R4 + MCP interoperability service over OMOP CDM v5.4"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

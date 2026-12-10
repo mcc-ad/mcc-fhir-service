@@ -1,0 +1,1353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MCC-FHIR Studio | HL7 FHIR R4 &amp; MCP over OMOP CDM v5.4</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f6f8fa;
+      --surface: #ffffff;
+      --surface-2: #f0f4f8;
+      --surface-dark: #0f172a;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --ink: #0f172a;
+      --ink-2: #334155;
+      --muted: #52637a;
+      --accent: #0d6e6e;
+      --accent-hover: #095252;
+      --accent-soft: #e6f4f4;
+      --accent-ring: rgba(13, 110, 110, 0.16);
+      --ad: #be123c;
+      --ad-soft: #fff1f2;
+      --mci: #b45309;
+      --mci-soft: #fffbeb;
+      --ctrl: #0f766e;
+      --ctrl-soft: #f0fdfa;
+      --inc-bg: #ecfdf5;
+      --inc-fg: #065f46;
+      --inc-bd: #a7f3d0;
+      --exc-bg: #fef2f2;
+      --exc-fg: #991b1b;
+      --exc-bd: #fecaca;
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --text-h: 1.125rem;
+      --text-body: 0.9375rem;
+      --text-sm: 0.8125rem;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.03);
+      --shadow-md: 0 8px 24px -6px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(15, 23, 42, 0.04);
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; background: var(--bg); color: var(--ink);
+      font-family: var(--font-sans); font-size: var(--text-body); line-height: 1.55;
+      -webkit-font-smoothing: antialiased; overflow-x: hidden;
+    }
+    button, input, select, textarea { font-family: inherit; }
+    code, pre { font-family: var(--font-mono); }
+
+    /* Top App Shell */
+    .topbar {
+      position: sticky; top: 0; z-index: 40;
+      height: 62px; padding: 0 28px;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 24px;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; white-space: nowrap; flex-shrink: 0; }
+    .brand-mark {
+      width: 30px; height: 30px; border-radius: 8px;
+      background: linear-gradient(135deg, #0f172a 0%, #0d6e6e 100%);
+      display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 13px; letter-spacing: -0.04em;
+    }
+    .brand-title { font-size: 1.0625rem; font-weight: 700; letter-spacing: -0.025em; color: var(--ink); }
+    .brand-sub { font-size: var(--text-sm); color: var(--muted); font-weight: 500; }
+
+    .nav-tabs {
+      display: flex; align-items: center; gap: 4px;
+      background: var(--surface-2); padding: 4px; border-radius: 10px;
+      overflow-x: auto; scrollbar-width: none;
+    }
+    .nav-tabs::-webkit-scrollbar { display: none; }
+    .nav-tab {
+      border: none; background: transparent; padding: 7px 14px; border-radius: 7px;
+      font-size: var(--text-sm); font-weight: 600; color: var(--muted); cursor: pointer;
+      white-space: nowrap; transition: background-color 160ms var(--ease), color 160ms var(--ease), box-shadow 160ms var(--ease);
+    }
+    .nav-tab:hover { color: var(--ink); }
+    .nav-tab.active { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(15,23,42,0.09); }
+
+    .topbar-right {
+      font-size: var(--text-sm); color: var(--muted); font-variant-numeric: tabular-nums;
+      white-space: nowrap; flex-shrink: 0;
+    }
+
+    /* Main Container */
+    .shell { max-width: 1320px; margin: 0 auto; padding: 24px 28px 64px; }
+    .view { display: none; }
+    .view.active { display: block; animation: fadeSlide 180ms var(--ease); }
+    @keyframes fadeSlide { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Spotlight Command Bar (Cohort Studio Hero Control) */
+    .command-surface {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+      padding: 20px 22px; box-shadow: var(--shadow-md); margin-bottom: 20px;
+    }
+    .command-row {
+      display: flex; align-items: center; gap: 12px;
+      background: var(--bg); border: 1.5px solid var(--border-strong); border-radius: 11px;
+      padding: 6px 8px 6px 14px;
+      transition: border-color 160ms var(--ease), box-shadow 160ms var(--ease), background-color 160ms var(--ease);
+    }
+    .command-row:focus-within {
+      background: var(--surface); border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-ring);
+    }
+    .command-icon { color: var(--accent); flex-shrink: 0; display: flex; }
+    .command-input {
+      flex: 1; min-width: 0; border: none; background: transparent; font-size: 0.96875rem;
+      color: var(--ink); padding: 8px 4px; outline: none;
+    }
+    .command-input::placeholder { color: #7c8da3; }
+
+    .btn-primary {
+      background: var(--accent); color: #fff; border: none; border-radius: 8px;
+      padding: 9px 18px; font-size: var(--text-sm); font-weight: 600; cursor: pointer;
+      white-space: nowrap; flex-shrink: 0;
+      transition: background-color 150ms var(--ease), transform 150ms var(--ease);
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-primary:active { transform: translateY(1px); }
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .btn-subtle {
+      background: var(--surface-2); color: var(--ink-2); border: 1px solid var(--border);
+      border-radius: 8px; padding: 6px 12px; font-size: var(--text-sm); font-weight: 600;
+      cursor: pointer; white-space: nowrap; transition: background-color 150ms var(--ease), border-color 150ms var(--ease);
+    }
+    .btn-subtle:hover { background: #e5ecf2; border-color: var(--border-strong); }
+
+    .btn-text {
+      background: none; border: none; color: var(--accent); font-size: var(--text-sm); font-weight: 600;
+      cursor: pointer; padding: 4px 6px; border-radius: 6px; transition: background-color 140ms var(--ease);
+    }
+    .btn-text:hover { background: var(--accent-soft); }
+
+    /* Scenario Selector Row */
+    .scenario-bar {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px;
+    }
+    .scenario-label { font-size: var(--text-sm); color: var(--muted); font-weight: 500; margin-right: 2px; }
+    .scenario-pill {
+      border: 1px solid var(--border); background: var(--surface); color: var(--ink-2);
+      border-radius: 999px; padding: 5px 12px; font-size: var(--text-sm); font-weight: 500;
+      cursor: pointer; transition: background-color 140ms var(--ease), border-color 140ms var(--ease), color 140ms var(--ease);
+    }
+    .scenario-pill:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+    .scenario-pill.active { background: var(--ink); border-color: var(--ink); color: #fff; }
+
+    /* Active Filter Strip + Searchable Add-Filter Popover */
+    .criteria-bar {
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border);
+      position: relative;
+    }
+    .active-chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 10px; border-radius: 7px; font-size: var(--text-sm); font-weight: 600;
+    }
+    .active-chip.inc { background: var(--inc-bg); color: var(--inc-fg); border: 1px solid var(--inc-bd); }
+    .active-chip.exc { background: var(--exc-bg); color: var(--exc-fg); border: 1px solid var(--exc-bd); }
+    .active-chip.demo { background: var(--surface-2); color: var(--ink-2); border: 1px solid var(--border-strong); }
+    .chip-x {
+      border: none; background: transparent; color: inherit; font-weight: 700; cursor: pointer;
+      padding: 0 2px; font-size: 14px; line-height: 1; opacity: 0.7;
+    }
+    .chip-x:hover { opacity: 1; }
+
+    .add-filter-wrap { position: relative; }
+    .filter-popover {
+      position: absolute; top: calc(100% + 8px); left: 0; z-index: 50;
+      width: min(440px, 90vw); background: var(--surface); border: 1px solid var(--border-strong);
+      border-radius: 12px; box-shadow: 0 18px 40px -10px rgba(15, 23, 42, 0.18);
+      padding: 14px; display: none;
+    }
+    .filter-popover.open { display: block; animation: fadeSlide 150ms var(--ease); }
+    .popover-search {
+      width: 100%; padding: 8px 11px; border: 1px solid var(--border-strong); border-radius: 8px;
+      font-size: var(--text-sm); margin-bottom: 10px; outline: none;
+    }
+    .popover-search:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-ring); }
+    .popover-list { max-height: 240px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+    .popover-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 6px 8px; border-radius: 7px; font-size: var(--text-sm);
+    }
+    .popover-item:hover { background: var(--bg); }
+    .popover-actions { display: flex; gap: 4px; flex-shrink: 0; }
+    .mini-act {
+      border: 1px solid var(--border); background: var(--surface); border-radius: 5px;
+      padding: 3px 8px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .mini-act.inc:hover { background: var(--inc-bg); border-color: var(--inc-bd); color: var(--inc-fg); }
+    .mini-act.exc:hover { background: var(--exc-bg); border-color: var(--exc-bd); color: var(--exc-fg); }
+    .popover-num-row {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+      margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border);
+    }
+    .popover-num-row label { display: block; font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 3px; }
+    .popover-num-row input, .popover-num-row select {
+      width: 100%; padding: 6px 8px; border: 1px solid var(--border-strong); border-radius: 6px; font-size: var(--text-sm);
+    }
+
+    /* Live Cohort Visual Analytics Strip */
+    .analytics-grid {
+      display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 16px; margin-bottom: 20px;
+    }
+    .panel-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 18px 20px; box-shadow: var(--shadow-sm); min-width: 0;
+    }
+    .panel-title { font-size: var(--text-h); font-weight: 700; letter-spacing: -0.02em; margin: 0 0 4px; color: var(--ink); }
+    .panel-sub { font-size: var(--text-sm); color: var(--muted); margin: 0 0 14px; }
+    .metric-hero {
+      font-size: 2rem; font-weight: 700; letter-spacing: -0.03em; color: var(--ink);
+      font-variant-numeric: tabular-nums; line-height: 1.15;
+    }
+    .metric-row { display: flex; gap: 22px; flex-wrap: wrap; margin-top: 10px; }
+    .metric-kv { font-size: var(--text-sm); color: var(--muted); font-variant-numeric: tabular-nums; }
+    .metric-kv strong { color: var(--ink); font-weight: 600; }
+
+    /* Stacked Proportion Bar (AD / MCI / Control) */
+    .stacked-bar {
+      height: 12px; border-radius: 999px; overflow: hidden; display: flex; gap: 2px;
+      margin: 14px 0 10px; background: var(--surface-2);
+    }
+    .seg-ad { background: var(--ad); height: 100%; transition: width 240ms var(--ease); }
+    .seg-mci { background: var(--mci); height: 100%; transition: width 240ms var(--ease); }
+    .seg-ctrl { background: var(--ctrl); height: 100%; transition: width 240ms var(--ease); }
+    .legend-inline { display: flex; gap: 14px; flex-wrap: wrap; font-size: var(--text-sm); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 5px; }
+
+    /* Mini Histogram Bars */
+    .hist-bars { display: flex; align-items: flex-end; gap: 10px; height: 92px; padding-top: 12px; }
+    .hist-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; }
+    .hist-val { font-size: 12px; font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+    .hist-bar { width: 100%; max-width: 44px; border-radius: 5px 5px 2px 2px; background: var(--accent); min-height: 4px; transition: height 220ms var(--ease); }
+    .hist-lbl { font-size: 12px; color: var(--muted); white-space: nowrap; }
+
+    /* Patient Results Table */
+    .table-header {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+      margin-bottom: 12px;
+    }
+    .table-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .search-inline {
+      padding: 7px 12px; border: 1px solid var(--border-strong); border-radius: 8px;
+      font-size: var(--text-sm); width: 220px; background: var(--bg);
+    }
+    .search-inline:focus { outline: none; background: var(--surface); border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-ring); }
+
+    .fhir-drawer-inline {
+      display: none; background: #0f172a; color: #e2e8f0; border-radius: 8px;
+      padding: 10px 14px; margin-bottom: 14px; font-family: var(--font-mono); font-size: var(--text-sm);
+      align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .fhir-drawer-inline.open { display: flex; }
+    .fhir-drawer-inline code {
+      overflow-x: auto; white-space: nowrap; flex: 1; color: #99f6e4;
+      scrollbar-width: thin; scrollbar-color: #475569 #0f172a; padding-bottom: 2px;
+    }
+    .fhir-drawer-inline code::-webkit-scrollbar,
+    pre.code-box::-webkit-scrollbar { height: 6px; width: 6px; }
+    .fhir-drawer-inline code::-webkit-scrollbar-track,
+    pre.code-box::-webkit-scrollbar-track { background: #0f172a; border-radius: 999px; }
+    .fhir-drawer-inline code::-webkit-scrollbar-thumb,
+    pre.code-box::-webkit-scrollbar-thumb { background: #334155; border-radius: 999px; }
+
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+    th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    th { background: var(--bg); color: var(--muted); font-weight: 600; white-space: nowrap; }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr.pt-row { cursor: pointer; transition: background-color 120ms var(--ease); }
+    tbody tr.pt-row:hover { background: var(--accent-soft); }
+
+    .pt-ident { display: flex; align-items: center; gap: 10px; }
+    .avatar {
+      width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0;
+      display: grid; place-items: center; font-size: 12px; font-weight: 700;
+    }
+    .avatar.AD { background: var(--ad-soft); color: var(--ad); }
+    .avatar.MCI { background: var(--mci-soft); color: var(--mci); }
+    .avatar.Control { background: var(--ctrl-soft); color: var(--ctrl); }
+    .pt-name { font-weight: 600; color: var(--ink); white-space: nowrap; }
+    .pt-sub { font-size: 12px; color: var(--muted); white-space: nowrap; }
+
+    .dx-tag {
+      display: inline-block; padding: 2px 8px; border-radius: 5px; font-size: 12px; font-weight: 600; white-space: nowrap;
+    }
+    .dx-tag.AD { background: var(--ad-soft); color: var(--ad); }
+    .dx-tag.MCI { background: var(--mci-soft); color: var(--mci); }
+    .dx-tag.Control { background: var(--ctrl-soft); color: var(--ctrl); }
+    .dx-tag.pass { background: var(--inc-bg); color: var(--inc-fg); }
+    .dx-tag.fail { background: var(--exc-bg); color: var(--exc-fg); }
+
+    .mcc-list-inline { color: var(--ink-2); max-width: 280px; }
+    .nowrap { white-space: nowrap; }
+
+    /* Two-column utility layouts */
+    .two-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
+
+    /* Annotated Clinical Note Preview (View 2 Wow Feature) */
+    .note-annotated {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 10px;
+      padding: 16px 18px; font-size: var(--text-body); line-height: 1.75; white-space: pre-wrap;
+      margin-bottom: 14px;
+    }
+    mark.hl-aff {
+      background: var(--inc-bg); color: var(--inc-fg); border-bottom: 2px solid #34d399;
+      padding: 0 3px; border-radius: 3px; font-weight: 600;
+    }
+    mark.hl-neg {
+      background: var(--exc-bg); color: var(--exc-fg); text-decoration: line-through;
+      padding: 0 3px; border-radius: 3px; font-weight: 500;
+    }
+    mark.hl-cog {
+      background: #e0e7ff; color: #3730a3; padding: 0 4px; border-radius: 3px; font-weight: 600;
+    }
+
+    textarea.note-edit {
+      width: 100%; min-height: 150px; padding: 14px 16px; border: 1px solid var(--border-strong);
+      border-radius: 10px; font-size: var(--text-body); line-height: 1.65; margin-bottom: 14px;
+      resize: vertical; outline: none; display: none;
+    }
+    textarea.note-edit:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-ring); }
+
+    pre.code-box {
+      background: var(--surface-dark); color: #e2e8f0; border-radius: 10px;
+      padding: 14px 16px; overflow: auto; font-size: var(--text-sm); line-height: 1.5;
+      max-height: 360px; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere;
+      scrollbar-width: thin; scrollbar-color: #475569 #0f172a;
+    }
+    #ont-table th, #ont-table td { padding: 8px 9px; font-size: 12.5px; }
+
+    /* Fidelity Cards & Bars (View 3) */
+    .domain-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .domain-box {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px;
+    }
+    .bar-row { display: flex; align-items: center; gap: 10px; min-width: 140px; }
+    .bar-bg { flex: 1; height: 8px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+    .bar-fg { height: 100%; border-radius: 999px; }
+
+    /* Slide-over Patient Timeline Drawer */
+    .drawer-backdrop {
+      position: fixed; inset: 0; z-index: 80; background: rgba(15, 23, 42, 0.42);
+      backdrop-filter: blur(2px);
+      opacity: 0; pointer-events: none; transition: opacity 200ms var(--ease);
+      display: flex; justify-content: flex-end;
+    }
+    .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+    .drawer {
+      width: min(720px, 100vw); height: 100%; background: var(--surface);
+      box-shadow: -12px 0 40px rgba(15, 23, 42, 0.16);
+      display: flex; flex-direction: column;
+      transform: translateX(28px); transition: transform 220ms var(--ease);
+    }
+    .drawer-backdrop.open .drawer { transform: translateX(0); }
+    .drawer-top {
+      padding: 20px 24px 16px; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 14px;
+    }
+    .drawer-body { padding: 20px 24px 36px; overflow-y: auto; flex: 1; }
+    .drawer-tabs {
+      display: inline-flex; gap: 4px; background: var(--surface-2); padding: 3px; border-radius: 8px; margin-bottom: 16px;
+    }
+    .drawer-tab {
+      border: none; background: transparent; padding: 6px 12px; border-radius: 6px;
+      font-size: var(--text-sm); font-weight: 600; color: var(--muted); cursor: pointer;
+    }
+    .drawer-tab.active { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(15,23,42,0.08); }
+
+    /* Vertical Chronological Clinical Timeline */
+    .timeline { position: relative; padding-left: 22px; margin: 12px 0 20px; border-left: 2px solid var(--border); }
+    .tl-item { position: relative; padding-bottom: 14px; }
+    .tl-item:last-child { padding-bottom: 0; }
+    .tl-dot {
+      position: absolute; left: -28px; top: 4px; width: 10px; height: 10px;
+      border-radius: 50%; background: var(--accent); border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--accent);
+    }
+    .tl-dot.ad { background: var(--ad); box-shadow: 0 0 0 1px var(--ad); }
+    .tl-date { font-size: 12px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .tl-title { font-size: var(--text-sm); font-weight: 600; color: var(--ink); }
+    .tl-meta { font-size: 12px; color: var(--muted); }
+
+    /* Feedback banner */
+    .toast-bar {
+      display: none; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 11px 16px; border-radius: 10px; font-size: var(--text-sm); margin-bottom: 16px;
+    }
+    .toast-bar.err { display: flex; background: var(--exc-bg); border: 1px solid var(--exc-bd); color: var(--exc-fg); }
+
+    .chart-svg { width: 100%; height: auto; display: block; }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1020px) {
+      .analytics-grid { grid-template-columns: 1fr; }
+      .two-col { grid-template-columns: 1fr; }
+      .domain-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .topbar-right, .brand-sub { display: none; }
+    }
+    @media (max-width: 720px) {
+      .topbar { height: auto; padding: 10px 14px; gap: 8px; flex-wrap: wrap; }
+      .nav-tabs { width: 100%; justify-content: flex-start; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+      .nav-tab { padding: 6px 10px; font-size: 12.5px; }
+      .shell { padding: 14px 14px 48px; }
+      .command-surface, .panel-card { padding: 15px; }
+      .command-row { flex-direction: column; align-items: stretch; padding: 10px; }
+      .search-inline { width: 100%; }
+      .domain-grid { grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">MF</div>
+      <div>
+        <div class="brand-title">MCC-FHIR</div>
+      </div>
+      <span class="brand-sub">Studio</span>
+    </div>
+
+    <nav class="nav-tabs" aria-label="Main workspace views">
+      <button class="nav-tab active" data-view="cohort" onclick="switchView('cohort', this)">Cohort studio</button>
+      <button class="nav-tab" data-view="notes" onclick="switchView('notes', this)">Notes &amp; FHIR</button>
+      <button class="nav-tab" data-view="quality" onclick="switchView('quality', this)">Fidelity &amp; quality</button>
+      <button class="nav-tab" data-view="mcp" onclick="switchView('mcp', this)">MCP tools</button>
+    </nav>
+
+    <div class="topbar-right" id="topbar-right">FHIR R4 &middot; OMOP v5.4</div>
+  </header>
+
+  <main class="shell">
+    <div id="error-banner" class="toast-bar" role="alert"></div>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 1: COHORT STUDIO                                     -->
+    <!-- ========================================================= -->
+    <section id="view-cohort" class="view active">
+      <div class="command-surface">
+        <div class="command-row">
+          <span class="command-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          </span>
+          <input
+            type="text"
+            id="nl-query-input"
+            class="command-input"
+            placeholder="Describe a cohort (e.g. female over 70 with HTN excl. stroke)..."
+            value="Female patients over 70 with hypertension and diabetes excluding stroke and without cardiac catheterization"
+            onkeydown="if(event.key==='Enter') runNLQuery()"
+          />
+          <button class="btn-primary" id="btn-run-cohort" onclick="runNLQuery()">Search cohort</button>
+        </div>
+
+        <div class="scenario-bar">
+          <span class="scenario-label">Scenarios:</span>
+          <button class="scenario-pill active" onclick="loadScenario(0, this)">Female &ge;70, HTN + DM, excl. stroke &amp; cath</button>
+          <button class="scenario-pill" onclick="loadScenario(1, this)">AD + HTN, excl. stroke &amp; cardiac cath</button>
+          <button class="scenario-pill" onclick="loadScenario(2, this)">&ge;4 MCCs + MMSE &le;24, excl. cancer</button>
+          <button class="scenario-pill" onclick="loadScenario(3, this)">AFib + heart failure, excl. hemodialysis</button>
+        </div>
+
+        <div class="criteria-bar" id="criteria-bar">
+          <div id="active-chips" style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;"></div>
+          <div class="add-filter-wrap">
+            <button type="button" class="btn-subtle" id="btn-add-filter" onclick="toggleFilterPopover()">+ Add filter</button>
+            <div class="filter-popover" id="filter-popover">
+              <input type="text" class="popover-search" id="popover-search" placeholder="Search 16 MCCs, AD/MCI, or SNOMED procedures..." oninput="renderPopoverList()" />
+              <div class="popover-list" id="popover-list"></div>
+              <div class="popover-num-row">
+                <div>
+                  <label for="pop-gender">Gender</label>
+                  <select id="pop-gender" onchange="applyManualFilters()">
+                    <option value="">Any</option>
+                    <option value="female">Female</option>
+                    <option value="male">Male</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="pop-min-age">Min age</label>
+                  <input type="number" id="pop-min-age" min="50" max="100" placeholder="55" onchange="applyManualFilters()" />
+                </div>
+                <div>
+                  <label for="pop-max-mmse">Max MMSE</label>
+                  <input type="number" id="pop-max-mmse" min="0" max="30" step="0.5" placeholder="30" onchange="applyManualFilters()" />
+                </div>
+              </div>
+            </div>
+          </div>
+          <button type="button" class="btn-text" onclick="clearAllCriteria()" style="margin-left:auto;">Reset all</button>
+        </div>
+      </div>
+
+      <!-- Live Cohort Composition Charts -->
+      <div class="analytics-grid">
+        <div class="panel-card">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+            <div>
+              <div class="panel-sub" style="margin-bottom:2px;">Matched research cohort</div>
+              <div class="metric-hero" id="stat-total">--</div>
+            </div>
+            <span class="dx-tag pass">Zero exclusion leakage</span>
+          </div>
+          <div class="stacked-bar" id="cog-stacked-bar">
+            <div class="seg-ad" style="width:0%"></div>
+            <div class="seg-mci" style="width:0%"></div>
+            <div class="seg-ctrl" style="width:0%"></div>
+          </div>
+          <div class="legend-inline" id="cog-legend"></div>
+          <div class="metric-row" id="cohort-kv-row"></div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-sub" style="margin-bottom:2px;">Age distribution (matched cohort)</div>
+          <div class="hist-bars" id="hist-age"></div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-sub" style="margin-bottom:2px;">Chronic condition burden (MCC count)</div>
+          <div class="hist-bars" id="hist-mcc"></div>
+        </div>
+      </div>
+
+      <!-- Patient Cohort Table -->
+      <div class="panel-card">
+        <div class="table-header">
+          <div>
+            <h2 class="panel-title" id="table-title">Matched patients</h2>
+            <p class="panel-sub" style="margin-bottom:0;" id="table-sub">Click any patient to inspect their longitudinal FHIR R4 timeline and MMSE trajectory.</p>
+          </div>
+          <div class="table-tools">
+            <input type="text" class="search-inline" id="table-search" placeholder="Filter by name, ID, or city..." oninput="filterTableRows()" />
+            <button type="button" class="btn-subtle" onclick="toggleFhirQuery()">Inspect FHIR query</button>
+          </div>
+        </div>
+
+        <div class="fhir-drawer-inline" id="fhir-query-bar">
+          <code id="fhir-query-text">GET /fhir/Patient</code>
+          <button type="button" class="btn-subtle" style="background:#1e293b; color:#e2e8f0; border-color:#334155;" onclick="copyText(document.getElementById('fhir-query-text').textContent, this)">Copy</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Patient</th>
+                <th>Cognitive status</th>
+                <th>Age / sex</th>
+                <th>MCC burden</th>
+                <th>Latest MMSE</th>
+                <th>Location (ZIP+4)</th>
+                <th>Provenance</th>
+              </tr>
+            </thead>
+            <tbody id="patient-tbody">
+              <tr><td colspan="7">Loading matched cohort...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 2: CLINICAL NOTES & FHIR INSPECTOR                   -->
+    <!-- ========================================================= -->
+    <section id="view-notes" class="view">
+      <div class="two-col">
+        <div class="panel-card">
+          <div class="table-header" style="margin-bottom:10px;">
+            <div>
+              <h2 class="panel-title">Clinical note to FHIR R4 extractor</h2>
+              <p class="panel-sub" style="margin-bottom:0;">Zero-shot MCC ontology NER (<code>$extract-mcc</code>) highlights affirmed diagnoses, suppresses negations, and emits a validated FHIR R4 Bundle.</p>
+            </div>
+            <button type="button" class="btn-subtle" onclick="loadDbNote()">Load DB note</button>
+          </div>
+
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px; flex-wrap:wrap;">
+            <div class="drawer-tabs" style="margin-bottom:0;">
+              <button type="button" class="drawer-tab active" id="ntab-preview" onclick="setNoteMode('preview')">Annotated preview</button>
+              <button type="button" class="drawer-tab" id="ntab-edit" onclick="setNoteMode('edit')">Edit note text</button>
+            </div>
+            <div style="display:flex; gap:10px; font-size:12px; color:var(--muted);">
+              <span><mark class="hl-aff">Affirmed MCC</mark></span>
+              <span><mark class="hl-neg">Negated</mark></span>
+              <span><mark class="hl-cog">Cognitive</mark></span>
+            </div>
+          </div>
+
+          <div class="note-annotated" id="note-annotated">Running clinical note highlighter...</div>
+
+          <textarea class="note-edit" id="note-editor" aria-label="Edit clinical note text">OUTPATIENT GERIATRIC NEUROLOGY NOTE (2026-06-15)
+Patient: 78-year-old female presenting for cognitive follow-up.
+Assessment: Confirmed Alzheimer's disease with progressive memory decline. Active chronic conditions include hypertension, type 2 diabetes mellitus, atrial fibrillation, and depression. Patient denies history of stroke or Parkinson's disease. No evidence of cancer.
+Recent MMSE: 20/30, MoCA: 18/30, CDR-SB: 6.5.
+Plan: Continue donepezil, apixaban, lisinopril, and metformin.</textarea>
+
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px;">
+            <button class="btn-primary" onclick="runNoteExtract()">Extract to FHIR R4 Bundle</button>
+            <span id="note-counts" style="font-size:var(--text-sm); color:var(--muted);"></span>
+          </div>
+
+          <pre class="code-box" id="note-bundle-json">Run extraction to inspect the FHIR R4 transaction Bundle...</pre>
+        </div>
+
+        <div class="panel-card">
+          <h2 class="panel-title">Live FHIR R4 resource inspector</h2>
+          <p class="panel-sub">Query live OMOP-backed HL7 FHIR R4 endpoints and verify US Core plus HL7 Vulcan IG v1.0.0 compliance via <code>$validate</code>.</p>
+
+          <div style="display:flex; gap:10px; margin-bottom:14px; flex-wrap:wrap;">
+            <select id="fhir-ep-select" onchange="inspectFhirEndpoint()" style="flex:1; min-width:220px; padding:9px 11px; border:1px solid var(--border-strong); border-radius:8px; font-size:var(--text-sm);">
+              <option value="/fhir/Patient/100001">GET /fhir/Patient/100001 (lossless ZIP+4, multi-ID)</option>
+              <option value="/fhir/Encounter?patient=100001&amp;_count=5">GET /fhir/Encounter?patient=100001 (class, type, status)</option>
+              <option value="/fhir/Condition?patient=100001&amp;_count=10">GET /fhir/Condition?patient=100001 (SNOMED + ICD-10 + recordedDate)</option>
+              <option value="/fhir/Procedure?code:not=816077007&amp;_count=10">GET /fhir/Procedure?code:not=816077007 (fixed SNOMED exclusion)</option>
+              <option value="/fhir/Observation?patient=100001&amp;code=72107-6&amp;_count=10">GET /fhir/Observation?patient=100001&amp;code=72107-6 (MMSE)</option>
+              <option value="/fhir/MedicationRequest?patient=100001&amp;_count=10">GET /fhir/MedicationRequest?patient=100001 (RxNorm)</option>
+              <option value="/fhir/metadata">GET /fhir/metadata (CapabilityStatement)</option>
+            </select>
+            <button class="btn-primary" onclick="validateCurrentFhir()">Validate via $validate</button>
+          </div>
+
+          <div id="fhir-status-line" style="margin-bottom:12px; font-size:var(--text-sm); color:var(--muted);"></div>
+          <pre class="code-box" id="fhir-json-box" style="max-height:510px;">Loading FHIR R4 payload...</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 3: FIDELITY & DATA QUALITY                           -->
+    <!-- ========================================================= -->
+    <section id="view-quality" class="view">
+      <div class="panel-card" style="margin-bottom:20px;">
+        <div class="table-header">
+          <div>
+            <h2 class="panel-title">Round-trip semantic fidelity: MCC-FHIR vs. legacy OMOPonFHIR</h2>
+            <p class="panel-sub" style="margin-bottom:0;" id="fid-headline">Comparing live FHIR-to-OMOP-to-FHIR preservation across 800 audited clinical resources (200 per domain).</p>
+          </div>
+          <button class="btn-primary" onclick="loadFidelity()">Re-run live benchmark</button>
+        </div>
+
+        <div class="domain-grid" id="fidelity-domain-cards"></div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Resource</th>
+                <th>Audited clinical attribute</th>
+                <th>MCC-FHIR</th>
+                <th>Legacy OMOPonFHIR v5.4/R4</th>
+                <th>Gain</th>
+              </tr>
+            </thead>
+            <tbody id="fidelity-tbody"><tr><td colspan="5">Loading round-trip benchmark...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <div class="table-header">
+          <div>
+            <h2 class="panel-title">OHDSI DQD and Kahn/Bian data quality audit</h2>
+            <p class="panel-sub" style="margin-bottom:0;" id="dqd-headline">Running 16 structured checks across completeness, terminology coverage, plausibility, and US Core validation.</p>
+          </div>
+          <div class="table-tools">
+            <select id="dqd-cat-filter" onchange="renderDqdRows()" style="padding:7px 10px; border:1px solid var(--border-strong); border-radius:8px; font-size:var(--text-sm);">
+              <option value="">All domains</option>
+              <option value="Completeness">Completeness</option>
+              <option value="Terminology">Terminology</option>
+              <option value="Plausibility">Plausibility</option>
+              <option value="Concordance">Concordance</option>
+              <option value="Conformance">Conformance</option>
+            </select>
+            <button class="btn-subtle" onclick="loadDqd()">Re-run audit</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Check ID</th>
+                <th>Domain</th>
+                <th>Quality rule</th>
+                <th>Flagged / Total</th>
+                <th>Pass rate</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="dqd-tbody"><tr><td colspan="6">Loading DQD audit...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 4: MCP AGENT TOOLS                                   -->
+    <!-- ========================================================= -->
+    <section id="view-mcp" class="view">
+      <div class="two-col">
+        <div class="panel-card">
+          <h2 class="panel-title">10 grounded Model Context Protocol tools</h2>
+          <p class="panel-sub">Connect Claude, Cursor, Antigravity, or ClawAgents to execute deterministic OMOP/FHIR queries without hallucinating SNOMED or LOINC codes.</p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>MCP tool</th><th>Clinical capability</th></tr></thead>
+              <tbody>
+                <tr><td><code>list_mcc_categories</code></td><td>Lists all 16 curated MCC categories &amp; concept counts</td></tr>
+                <tr><td><code>expand_mcc_ontology</code></td><td>Resolves clinical terms and aliases to SNOMED CT &amp; OMOP IDs</td></tr>
+                <tr><td><code>get_warehouse_status</code></td><td>Reports OMOP CDM v5.4 counts and FHIR R4 status</td></tr>
+                <tr><td><code>get_patient_timeline</code></td><td>Retrieves full longitudinal FHIR R4 patient summary</td></tr>
+                <tr><td><code>build_mcc_cohort</code></td><td>Runs boolean include and SNOMED procedure/condition exclude</td></tr>
+                <tr><td><code>nl_to_fhir_cohort</code></td><td>Translates natural-language cohort prompts into FHIR Groups</td></tr>
+                <tr><td><code>extract_mcc_from_note</code></td><td>Standardizes clinical notes with negation filtering</td></tr>
+                <tr><td><code>validate_fhir_json</code></td><td>Runs US Core and HL7 Vulcan IG v1.0.0 <code>$validate</code></td></tr>
+                <tr><td><code>run_data_quality_audit</code></td><td>Executes the 16-check Kahn/Bian/OHDSI DQD audit</td></tr>
+                <tr><td><code>compare_roundtrip_fidelity</code></td><td>Benchmarks MCC-FHIR vs. legacy OMOPonFHIR fidelity</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <h2 class="panel-title">Live 16-MCC SNOMED ontology lookup</h2>
+          <p class="panel-sub">Search the 6,312 curated ICD-to-OMOP-to-SNOMED mappings backing every MCP tool.</p>
+          <div style="display:flex; gap:10px; margin-bottom:14px;">
+            <input type="text" id="ont-search-input" value="atrial fibrillation" onkeydown="if(event.key==='Enter') runOntLookup()" style="flex:1; padding:9px 12px; border:1px solid var(--border-strong); border-radius:8px; font-size:var(--text-sm);" />
+            <button class="btn-primary" onclick="runOntLookup()">Search</button>
+          </div>
+          <div class="table-wrap" style="margin-bottom:20px;">
+            <table id="ont-table">
+              <thead><tr><th>MCC category</th><th>ICD</th><th>SNOMED CT</th><th>Standard term</th><th>OMOP</th></tr></thead>
+              <tbody id="ont-tbody"><tr><td colspan="5">Loading ontology mappings...</td></tr></tbody>
+            </table>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:8px;">
+            <strong style="font-size:var(--text-sm);">Live FHIR R4 &amp; MCP endpoints</strong>
+            <div style="display:flex; gap:10px; font-size:var(--text-sm);">
+              <a id="link-fhir-meta" href="/fhir/metadata" target="_blank" rel="noopener" style="color:var(--accent); font-weight:600; text-decoration:none;">CapabilityStatement</a>
+              <a id="link-openapi" href="/docs" target="_blank" rel="noopener" style="color:var(--accent); font-weight:600; text-decoration:none;">OpenAPI Docs</a>
+            </div>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <strong style="font-size:var(--text-sm);">MCP client configuration (stdio)</strong>
+            <button type="button" class="btn-text" onclick="copyText(document.getElementById('mcp-snippet').textContent, this)">Copy JSON</button>
+          </div>
+          <pre class="code-box" id="mcp-snippet">{
+  "mcpServers": {
+    "mcc-fhir": {
+      "command": "python",
+      "args": ["-m", "app.mcp_server"],
+      "env": {
+        "MCC_FHIR_BASE_URL": "https://mcc-fhir-765428358644.us-central1.run.app/fhir"
+      }
+    }
+  }
+}</pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Patient Longitudinal Timeline Slide-Over Drawer -->
+  <div class="drawer-backdrop" id="patient-drawer" onclick="if(event.target===this) closeDrawer()" role="dialog" aria-modal="true" aria-labelledby="drawer-name">
+    <div class="drawer">
+      <div class="drawer-top">
+        <div>
+          <h2 class="panel-title" id="drawer-name">Patient timeline</h2>
+          <div id="drawer-sub" style="font-size:var(--text-sm); color:var(--muted);"></div>
+        </div>
+        <button type="button" class="btn-subtle" onclick="closeDrawer()">Close (Esc)</button>
+      </div>
+      <div class="drawer-body">
+        <div class="drawer-tabs">
+          <button class="drawer-tab active" id="dtab-clinical" onclick="setDrawerTab('clinical')">Clinical timeline</button>
+          <button class="drawer-tab" id="dtab-fhir" onclick="setDrawerTab('fhir')">Raw FHIR R4 JSON</button>
+        </div>
+        <div id="drawer-clinical"></div>
+        <div id="drawer-fhir" style="display:none;"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SCENARIOS = [
+      "Female patients over 70 with hypertension and diabetes excluding stroke and without cardiac catheterization",
+      "Patients with Alzheimer's disease and hypertension excluding stroke and without cardiac catheterization",
+      "Patients with at least 4 chronic conditions and MMSE <= 24 excluding cancer",
+      "Patients with atrial fibrillation and heart failure without hemodialysis"
+    ];
+
+    const state = {
+      include_conditions: [],
+      exclude_conditions: [],
+      include_procedures: [],
+      exclude_procedures: [],
+      gender: null,
+      min_age: null,
+      max_age: null,
+      min_mcc_count: null,
+      max_mmse: null
+    };
+
+    let catalogItems = [];
+    let currentSummaries = [];
+    let currentFhirResource = null;
+    let dqdCache = [];
+    const viewLoaded = { cohort: true, notes: false, quality: false, mcp: false };
+
+    function showError(msg) {
+      const el = document.getElementById("error-banner");
+      if (!msg) { el.className = "toast-bar"; el.innerHTML = ""; return; }
+      el.className = "toast-bar err";
+      el.innerHTML = `<span>${msg}</span><button class="btn-text" style="color:inherit;" onclick="showError(null)">Dismiss</button>`;
+    }
+
+    async function api(url, opts) {
+      try {
+        const res = await fetch(url, opts);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return await res.json();
+      } catch (e) {
+        showError(`API error for ${url}: ${e.message}`);
+        throw e;
+      }
+    }
+
+    function switchView(id, btn) {
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      document.querySelectorAll(".nav-tab").forEach(b => b.classList.remove("active"));
+      document.getElementById("view-" + id).classList.add("active");
+      if (btn) btn.classList.add("active");
+      showError(null);
+      if (id === "notes" && !viewLoaded.notes) { viewLoaded.notes = true; runNoteExtract(); inspectFhirEndpoint(); }
+      if (id === "quality" && !viewLoaded.quality) { viewLoaded.quality = true; loadFidelity(); loadDqd(); }
+      if (id === "mcp" && !viewLoaded.mcp) { viewLoaded.mcp = true; runOntLookup(); }
+    }
+
+    function copyText(str, btn) {
+      const done = () => {
+        const prev = btn.textContent;
+        btn.textContent = "Copied";
+        setTimeout(() => { btn.textContent = prev; }, 1400);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(str).then(done).catch(() => {
+          const ta = document.createElement("textarea");
+          ta.value = str; ta.style.position = "fixed"; ta.style.opacity = "0";
+          document.body.appendChild(ta); ta.select();
+          try { document.execCommand("copy"); } catch (_) {}
+          document.body.removeChild(ta);
+          done();
+        });
+      } else {
+        const ta = document.createElement("textarea");
+        ta.value = str; ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand("copy"); } catch (_) {}
+        document.body.removeChild(ta);
+        done();
+      }
+    }
+
+    function fmtUnit(u) {
+      return (u || "").replace("{score}", "pts").replace("mL/min/{1.73_m2}", "mL/min/1.73m\u00B2").replace("mm[Hg]", "mmHg");
+    }
+
+    function labelForCode(type, code) {
+      const hit = catalogItems.find(x => x.type === type && x.code === code);
+      return hit ? hit.label : code;
+    }
+
+    function renderActiveChips() {
+      const chips = [];
+      state.include_conditions.forEach(c => chips.push(`<span class="active-chip inc">+ ${labelForCode("cond", c)} <button class="chip-x" onclick="removeCriterion('include_conditions','${c}')" aria-label="Remove">&times;</button></span>`));
+      state.exclude_conditions.forEach(c => chips.push(`<span class="active-chip exc">\u2212 ${labelForCode("cond", c)} <button class="chip-x" onclick="removeCriterion('exclude_conditions','${c}')" aria-label="Remove">&times;</button></span>`));
+      state.include_procedures.forEach(p => chips.push(`<span class="active-chip inc">+ Proc: ${labelForCode("proc", p)} <button class="chip-x" onclick="removeCriterion('include_procedures','${p}')" aria-label="Remove">&times;</button></span>`));
+      state.exclude_procedures.forEach(p => chips.push(`<span class="active-chip exc">\u2212 Proc: ${labelForCode("proc", p)} <button class="chip-x" onclick="removeCriterion('exclude_procedures','${p}')" aria-label="Remove">&times;</button></span>`));
+      if (state.gender) chips.push(`<span class="active-chip demo">Gender: ${state.gender} <button class="chip-x" onclick="removeScalar('gender')">&times;</button></span>`);
+      if (state.min_age != null) chips.push(`<span class="active-chip demo">Age &ge; ${state.min_age} <button class="chip-x" onclick="removeScalar('min_age')">&times;</button></span>`);
+      if (state.min_mcc_count != null) chips.push(`<span class="active-chip demo">&ge; ${state.min_mcc_count} MCCs <button class="chip-x" onclick="removeScalar('min_mcc_count')">&times;</button></span>`);
+      if (state.max_mmse != null) chips.push(`<span class="active-chip demo">MMSE &le; ${state.max_mmse} <button class="chip-x" onclick="removeScalar('max_mmse')">&times;</button></span>`);
+      document.getElementById("active-chips").innerHTML = chips.length ? chips.join("") : '<span style="font-size:var(--text-sm); color:var(--muted);">No active filters (showing entire 1,200-patient warehouse)</span>';
+    }
+
+    function removeCriterion(key, val) {
+      state[key] = state[key].filter(x => x !== val);
+      document.querySelectorAll(".scenario-pill").forEach(p => p.classList.remove("active"));
+      runStructuredCohort();
+    }
+
+    function removeScalar(key) {
+      state[key] = null;
+      syncPopoverInputs();
+      document.querySelectorAll(".scenario-pill").forEach(p => p.classList.remove("active"));
+      runStructuredCohort();
+    }
+
+    function clearAllCriteria() {
+      state.include_conditions = []; state.exclude_conditions = [];
+      state.include_procedures = []; state.exclude_procedures = [];
+      state.gender = null; state.min_age = null; state.max_age = null; state.min_mcc_count = null; state.max_mmse = null;
+      document.getElementById("nl-query-input").value = "";
+      document.querySelectorAll(".scenario-pill").forEach(p => p.classList.remove("active"));
+      syncPopoverInputs();
+      runStructuredCohort();
+    }
+
+    function toggleFilterPopover() {
+      const pop = document.getElementById("filter-popover");
+      const btn = document.getElementById("btn-add-filter");
+      const open = pop.classList.toggle("open");
+      if (open) {
+        const rect = btn.getBoundingClientRect();
+        if (rect.left + 450 > window.innerWidth - 16) {
+          pop.style.left = "auto";
+          pop.style.right = "0";
+        } else {
+          pop.style.left = "0";
+          pop.style.right = "auto";
+        }
+        renderPopoverList();
+        document.getElementById("popover-search").focus();
+      }
+    }
+
+    function renderPopoverList() {
+      const q = (document.getElementById("popover-search").value || "").trim().toLowerCase();
+      const filtered = catalogItems.filter(it => !q || it.label.toLowerCase().includes(q) || it.code.toLowerCase().includes(q));
+      document.getElementById("popover-list").innerHTML = filtered.slice(0, 14).map(it => `
+        <div class="popover-item">
+          <span><strong>${it.label}</strong> <span style="color:var(--muted); font-size:12px;">(${it.type === "proc" ? "SNOMED " + it.code : "MCC/ADRD"})</span></span>
+          <div class="popover-actions">
+            <button type="button" class="mini-act inc" onclick="addCriterion('${it.type}', '${it.code}', true)">+ Include</button>
+            <button type="button" class="mini-act exc" onclick="addCriterion('${it.type}', '${it.code}', false)">&minus; Exclude</button>
+          </div>
+        </div>
+      `).join("") || '<div style="padding:8px; color:var(--muted); font-size:var(--text-sm);">No matching items</div>';
+    }
+
+    function addCriterion(type, code, isInc) {
+      const incKey = type === "proc" ? "include_procedures" : "include_conditions";
+      const excKey = type === "proc" ? "exclude_procedures" : "exclude_conditions";
+      state[incKey] = state[incKey].filter(x => x !== code);
+      state[excKey] = state[excKey].filter(x => x !== code);
+      (isInc ? state[incKey] : state[excKey]).push(code);
+      document.querySelectorAll(".scenario-pill").forEach(p => p.classList.remove("active"));
+      document.getElementById("filter-popover").classList.remove("open");
+      runStructuredCohort();
+    }
+
+    function syncPopoverInputs() {
+      document.getElementById("pop-gender").value = state.gender || "";
+      document.getElementById("pop-min-age").value = state.min_age != null ? state.min_age : "";
+      document.getElementById("pop-max-mmse").value = state.max_mmse != null ? state.max_mmse : "";
+    }
+
+    function applyManualFilters() {
+      state.gender = document.getElementById("pop-gender").value || null;
+      state.min_age = document.getElementById("pop-min-age").value ? Number(document.getElementById("pop-min-age").value) : null;
+      state.max_mmse = document.getElementById("pop-max-mmse").value ? Number(document.getElementById("pop-max-mmse").value) : null;
+      document.querySelectorAll(".scenario-pill").forEach(p => p.classList.remove("active"));
+      runStructuredCohort();
+    }
+
+    function loadScenario(idx, btn) {
+      document.querySelectorAll(".scenario-pill").forEach(p => p.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("nl-query-input").value = SCENARIOS[idx];
+      runNLQuery();
+    }
+
+    function toggleFhirQuery() {
+      document.getElementById("fhir-query-bar").classList.toggle("open");
+    }
+
+    function renderHistogram(containerId, buckets, color) {
+      const entries = Object.entries(buckets);
+      const maxVal = Math.max(1, ...entries.map(e => e[1]));
+      document.getElementById(containerId).innerHTML = entries.map(([lbl, val]) => {
+        const pct = Math.max(6, Math.round((val / maxVal) * 100));
+        return `<div class="hist-col">
+          <div class="hist-val">${val}</div>
+          <div class="hist-bar" style="height:${pct}%; background:${color};"></div>
+          <div class="hist-lbl">${lbl}</div>
+        </div>`;
+      }).join("");
+    }
+
+    function renderCohortResults(res) {
+      renderActiveChips();
+      const s = res.cohort_stats;
+      const tot = s.total || 1;
+      document.getElementById("stat-total").textContent = `${s.total.toLocaleString()} patients`;
+      const adPct = (s.ad_count / tot * 100).toFixed(1);
+      const mciPct = (s.mci_count / tot * 100).toFixed(1);
+      const ctrlPct = (s.control_count / tot * 100).toFixed(1);
+      const bar = document.getElementById("cog-stacked-bar");
+      bar.children[0].style.width = `${adPct}%`;
+      bar.children[1].style.width = `${mciPct}%`;
+      bar.children[2].style.width = `${ctrlPct}%`;
+      document.getElementById("cog-legend").innerHTML = `
+        <span><span class="dot" style="background:var(--ad)"></span>AD: <strong>${s.ad_count}</strong> (${adPct}%)</span>
+        <span><span class="dot" style="background:var(--mci)"></span>MCI: <strong>${s.mci_count}</strong> (${mciPct}%)</span>
+        <span><span class="dot" style="background:var(--ctrl)"></span>Control: <strong>${s.control_count}</strong> (${ctrlPct}%)</span>
+      `;
+      document.getElementById("cohort-kv-row").innerHTML = `
+        <span class="metric-kv">Mean age: <strong>${s.mean_age} yrs</strong></span>
+        <span class="metric-kv">Female: <strong>${s.female_pct}%</strong></span>
+        <span class="metric-kv">Mean MCCs: <strong>${s.mean_mcc}</strong></span>
+      `;
+      renderHistogram("hist-age", s.age_buckets, "#0d6e6e");
+      renderHistogram("hist-mcc", s.mcc_buckets, "#334155");
+
+      document.getElementById("table-title").textContent = `Matched patients (${s.total.toLocaleString()})`;
+      document.getElementById("table-sub").textContent = `Showing ${Math.min(25, res.patient_summaries.length)} of ${s.total.toLocaleString()} patients from FHIR Group/${res.group.id}. Click any row for full longitudinal FHIR R4 history.`;
+      document.getElementById("fhir-query-text").textContent = `GET ${res.equivalent_fhir_query}`;
+      currentSummaries = res.patient_summaries || [];
+      document.getElementById("table-search").value = "";
+      renderPatientRows(currentSummaries);
+    }
+
+    function renderPatientRows(list) {
+      const tbody = document.getElementById("patient-tbody");
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="7" style="color:var(--muted); padding:24px; text-align:center;">No patients match the current inclusion and exclusion criteria.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = list.slice(0, 25).map(p => {
+        const initials = p.name.split(" ").map(x => x[0]).join("").slice(0, 2).toUpperCase();
+        const mmseTxt = p.latest_mmse != null ? `${p.latest_mmse} / 30` : "N/A";
+        return `<tr class="pt-row" onclick="openDrawer(${p.id})">
+          <td>
+            <div class="pt-ident">
+              <div class="avatar ${p.cog_status}">${initials}</div>
+              <div>
+                <div class="pt-name">${p.name}</div>
+                <div class="pt-sub"><code>Patient/${p.id}</code></div>
+              </div>
+            </div>
+          </td>
+          <td><span class="dx-tag ${p.cog_status}">${p.cog_status}</span></td>
+          <td class="nowrap"><strong>${p.age}y</strong> &middot; ${p.gender}</td>
+          <td class="mcc-list-inline"><strong>${p.mcc_count} MCCs</strong> <span style="color:var(--muted);">(${p.top_mccs.slice(0, 2).join(", ")}${p.mcc_count > 2 ? ", ..." : ""})</span></td>
+          <td class="nowrap"><strong>${mmseTxt}</strong></td>
+          <td class="nowrap">${p.city_state} <code>${p.zip9}</code></td>
+          <td class="nowrap" style="color:var(--muted);">${p.id_count} IDs, ${p.addr_count} addrs &rarr;</td>
+        </tr>`;
+      }).join("");
+    }
+
+    function filterTableRows() {
+      const q = document.getElementById("table-search").value.trim().toLowerCase();
+      if (!q) { renderPatientRows(currentSummaries); return; }
+      renderPatientRows(currentSummaries.filter(p => JSON.stringify(p).toLowerCase().includes(q)));
+    }
+
+    async function runNLQuery() {
+      const prompt = document.getElementById("nl-query-input").value.trim();
+      if (!prompt) { runStructuredCohort(); return; }
+      const btn = document.getElementById("btn-run-cohort");
+      btn.disabled = true;
+      try {
+        const data = await api("/api/nl-query", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ prompt, limit: 100 })
+        });
+        const pc = data.parsed_criteria;
+        state.include_conditions = pc.include_conditions || [];
+        state.exclude_conditions = pc.exclude_conditions || [];
+        state.include_procedures = pc.include_procedures || [];
+        state.exclude_procedures = pc.exclude_procedures || [];
+        state.gender = pc.gender;
+        state.min_age = pc.min_age;
+        state.max_age = pc.max_age;
+        state.min_mcc_count = pc.min_mcc_count;
+        state.max_mmse = pc.max_mmse;
+        syncPopoverInputs();
+        renderCohortResults(data.cohort_result);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function runStructuredCohort() {
+      const res = await api("/fhir/Group/$cohort", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...state, limit: 100 })
+      });
+      renderCohortResults(res);
+    }
+
+    /* Patient Longitudinal Timeline Drawer */
+    function setDrawerTab(which) {
+      document.getElementById("dtab-clinical").classList.toggle("active", which === "clinical");
+      document.getElementById("dtab-fhir").classList.toggle("active", which === "fhir");
+      document.getElementById("drawer-clinical").style.display = which === "clinical" ? "block" : "none";
+      document.getElementById("drawer-fhir").style.display = which === "fhir" ? "block" : "none";
+    }
+
+    function buildMmseSparkline(obsList) {
+      const mmse = obsList.filter(o => o.code.coding[0].code === "72107-6").reverse();
+      if (mmse.length < 2) return "";
+      const W = 320, H = 64, padX = 16, padY = 10;
+      const pts = mmse.map((o, i) => {
+        const x = padX + (i / (mmse.length - 1)) * (W - padX * 2);
+        const y = padY + (1 - Math.min(30, Math.max(0, o.valueQuantity.value)) / 30) * (H - padY * 2);
+        return [x, y, o.valueQuantity.value, o.effectiveDateTime.slice(0, 7)];
+      });
+      const poly = pts.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ");
+      const dots = pts.map(p => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.2" fill="#0d6e6e"/>`).join("");
+      return `<div style="margin:12px 0 18px; padding:12px 14px; background:var(--bg); border:1px solid var(--border); border-radius:10px;">
+        <div style="font-size:12px; font-weight:600; color:var(--muted); margin-bottom:6px;">MMSE longitudinal trajectory (${mmse[0].effectiveDateTime.slice(0, 7)} to ${mmse[mmse.length-1].effectiveDateTime.slice(0, 7)}): ${mmse.map(x => x.valueQuantity.value).join(" -> ")} pts</div>
+        <svg viewBox="0 0 ${W} ${H}" style="width:100%; max-width:340px; height:64px; display:block;">
+          <polyline fill="none" stroke="#0d6e6e" stroke-width="2" points="${poly}" />
+          ${dots}
+        </svg>
+      </div>`;
+    }
+
+    async function openDrawer(pid) {
+      document.getElementById("patient-drawer").classList.add("open");
+      setDrawerTab("clinical");
+      document.getElementById("drawer-name").textContent = `Patient/${pid}`;
+      document.getElementById("drawer-sub").textContent = "Loading longitudinal FHIR R4 record...";
+      document.getElementById("drawer-clinical").innerHTML = "Loading...";
+      const d = await api(`/api/patient/${pid}/timeline`);
+      const p = d.patient;
+      const nm = (p.name && p.name[0]) ? `${(p.name[0].given || []).join(" ")} ${p.name[0].family || ""}` : `Patient ${pid}`;
+      document.getElementById("drawer-name").textContent = `${nm} (Patient/${pid})`;
+      document.getElementById("drawer-sub").textContent = `${p.gender} · DOB ${p.birthDate} · ${(p.identifier || []).map(i => i.value).join(" | ")}`;
+
+      const tlHtml = d.conditions.map(c => {
+        const sn = (c.code.coding || []).find(x => x.system.includes("snomed")) || {};
+        const icd = (c.code.coding || []).find(x => x.system.includes("icd")) || {};
+        const isAd = sn.code === "26929004" || sn.code === "386806002";
+        return `<div class="tl-item">
+          <div class="tl-dot ${isAd ? "ad" : ""}"></div>
+          <div class="tl-date">Onset ${c.onsetDateTime.slice(0, 10)} (recorded ${c.recordedDate})</div>
+          <div class="tl-title">${c.code.text}</div>
+          <div class="tl-meta">SNOMED <code>${sn.code || ""}</code> &middot; ICD-10 <code>${icd.code || ""}</code> &middot; ${(c.clinicalStatus.coding[0] || {}).code}</div>
+        </div>`;
+      }).join("");
+
+      const obsRows = d.observations.slice(0, 8).map(o =>
+        `<tr><td class="nowrap">${o.effectiveDateTime.slice(0, 10)}</td><td>${o.code.text}</td><td class="nowrap"><code>${o.code.coding[0].code}</code></td><td class="nowrap"><strong>${o.valueQuantity.value} ${fmtUnit(o.valueQuantity.unit)}</strong></td></tr>`
+      ).join("");
+
+      const procRows = d.procedures.map(pr =>
+        `<tr><td class="nowrap">${pr.performedDateTime.slice(0, 10)}</td><td>${pr.code.text}</td><td><code>${pr.code.coding[0].code}</code></td><td><code>${(pr.code.coding[1] || {}).code || ""}</code></td></tr>`
+      ).join("");
+
+      document.getElementById("drawer-clinical").innerHTML = `
+        <div style="font-size:var(--text-sm); color:var(--ink-2); background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:12px 14px; margin-bottom:14px;">
+          <div><strong>Lossless addresses:</strong> ${(p.address || []).map(a => `${a.use}: ${a.city}, ${a.state} ${a.postalCode}`).join(" &nbsp;|&nbsp; ")}</div>
+          <div style="margin-top:4px;"><strong>Ranked telecom:</strong> ${(p.telecom || []).map(t => `${t.system} (rank ${t.rank}): ${t.value}`).join(" &nbsp;|&nbsp; ")}</div>
+          <div style="margin-top:4px;"><strong>Encounters (${d.encounters.length}):</strong> ${d.encounters.slice(0, 4).map(e => `${e.class.code} (${e.status})`).join(", ")}</div>
+        </div>
+        ${buildMmseSparkline(d.observations)}
+        <h3 style="font-size:var(--text-body); margin:0 0 8px;">Condition timeline (${d.conditions.length}, dual SNOMED + ICD-10)</h3>
+        <div class="timeline">${tlHtml}</div>
+        <h3 style="font-size:var(--text-body); margin:16px 0 8px;">Recent LOINC labs and cognitive scores</h3>
+        <div class="table-wrap" style="margin-bottom:16px;"><table><thead><tr><th>Date</th><th>Measurement</th><th>LOINC</th><th>Value</th></tr></thead><tbody>${obsRows}</tbody></table></div>
+        <h3 style="font-size:var(--text-body); margin:16px 0 8px;">Procedures (${d.procedures.length}, dual SNOMED + CPT)</h3>
+        <div class="table-wrap"><table><thead><tr><th>Date</th><th>Procedure</th><th>SNOMED</th><th>CPT</th></tr></thead><tbody>${procRows || '<tr><td colspan="4">None recorded</td></tr>'}</tbody></table></div>
+      `;
+
+      document.getElementById("drawer-fhir").innerHTML = `<pre class="code-box" style="max-height:70vh;">${JSON.stringify({ patient: d.patient, encounters: d.encounters.slice(0, 2), conditions: d.conditions.slice(0, 3), procedures: d.procedures.slice(0, 2) }, null, 2)}</pre>`;
+    }
+
+    function closeDrawer() { document.getElementById("patient-drawer").classList.remove("open"); }
+
+    /* VIEW 2: Clinical Note Highlighter & FHIR Inspector */
+    function setNoteMode(mode) {
+      document.getElementById("ntab-preview").classList.toggle("active", mode === "preview");
+      document.getElementById("ntab-edit").classList.toggle("active", mode === "edit");
+      document.getElementById("note-annotated").style.display = mode === "preview" ? "block" : "none";
+      document.getElementById("note-editor").style.display = mode === "edit" ? "block" : "none";
+      if (mode === "edit") document.getElementById("note-editor").focus();
+    }
+
+    function escapeHtml(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+
+    async function runNoteExtract() {
+      const text = document.getElementById("note-editor").value.trim();
+      if (!text) return;
+      const data = await api("/fhir/DocumentReference/$extract-mcc", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text, patient_id: "100001" })
+      });
+      let html = escapeHtml(text);
+      const seenNeg = new Set(data.negated_conditions.map(c => c.matched_text.toLowerCase()));
+      data.negated_conditions.forEach(c => {
+        const re = new RegExp(`\\b(${c.matched_text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})\\b`, "gi");
+        html = html.replace(re, '<mark class="hl-neg" title="Negated (suppressed)">$1</mark>');
+      });
+      data.affirmed_conditions.forEach(c => {
+        if (seenNeg.has(c.matched_text.toLowerCase())) return;
+        const re = new RegExp(`\\b(${c.matched_text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})\\b`, "gi");
+        html = html.replace(re, `<mark class="hl-aff" title="SNOMED ${c.snomed_code} | ICD-10 ${c.icd10_code}">$1</mark>`);
+      });
+      html = html.replace(/\b((?:MMSE|MoCA|CDR-SB)\s*[:=]\s*[\d.]+(?:\/30)?)\b/gi, '<mark class="hl-cog" title="Extracted LOINC Observation">$1</mark>');
+      document.getElementById("note-annotated").innerHTML = html;
+      setNoteMode("preview");
+      document.getElementById("note-counts").textContent = `${data.affirmed_conditions.length} affirmed · ${data.negated_conditions.length} negated suppressed · ${data.extracted_resource_count} FHIR resources`;
+      document.getElementById("note-bundle-json").textContent = JSON.stringify(data.fhir_bundle, null, 2);
+    }
+
+    async function loadDbNote() {
+      const b = await api("/fhir/DocumentReference?_count=1");
+      if (b.entry && b.entry[0]) {
+        document.getElementById("note-editor").value = atob(b.entry[0].resource.content[0].attachment.data);
+        runNoteExtract();
+      }
+    }
+
+    async function inspectFhirEndpoint() {
+      const url = document.getElementById("fhir-ep-select").value;
+      const t0 = performance.now();
+      const data = await api(url);
+      const dt = (performance.now() - t0).toFixed(1);
+      currentFhirResource = (data.resourceType === "Bundle" && data.entry && data.entry[0]) ? data.entry[0].resource : data;
+      document.getElementById("fhir-status-line").innerHTML = `<span class="dx-tag pass">HTTP 200</span> &nbsp;${data.resourceType}${data.total != null ? ` (${data.total.toLocaleString()} total)` : ""} &middot; ${dt} ms`;
+      document.getElementById("fhir-json-box").textContent = JSON.stringify(data, null, 2);
+    }
+
+    async function validateCurrentFhir() {
+      if (!currentFhirResource) await inspectFhirEndpoint();
+      const oo = await api("/fhir/$validate", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(currentFhirResource)
+      });
+      const bad = oo.issue.some(i => i.severity === "error");
+      document.getElementById("fhir-status-line").innerHTML = `<span class="dx-tag ${bad ? "fail" : "pass"}">${bad ? "Validation failed" : "US Core & Vulcan IG v1.0.0 valid"}</span> &nbsp;${oo.issue[0].diagnostics}`;
+    }
+
+    /* VIEW 3: Fidelity & DQD */
+    async function loadFidelity() {
+      const data = await api("/api/dqd/roundtrip-fidelity?sample_size=200");
+      document.getElementById("fid-headline").innerHTML = `Overall preservation across 18 attributes (800 resources): <strong>MCC-FHIR ${data.overall_mcc_fhir_fidelity_pct}%</strong> vs. <strong>Legacy OMOPonFHIR ${data.overall_legacy_omoponfhir_fidelity_pct}%</strong> (+${(data.overall_mcc_fhir_fidelity_pct - data.overall_legacy_omoponfhir_fidelity_pct).toFixed(2)} pp).`;
+      document.getElementById("fidelity-domain-cards").innerHTML = Object.entries(data.by_resource).map(([rt, info]) => `
+        <div class="domain-box">
+          <div style="font-size:var(--text-sm); font-weight:600; color:var(--muted);">${rt} (n=${info.tested_resources})</div>
+          <div style="font-size:1.5rem; font-weight:700; color:var(--accent); margin:4px 0;">${info.mcc_fhir_overall_pct}%</div>
+          <div style="font-size:12px; color:var(--muted);">Legacy OMOPonFHIR: <strong style="color:#c2410c;">${info.legacy_omoponfhir_overall_pct}%</strong></div>
+        </div>
+      `).join("");
+      let rows = "";
+      for (const [rt, info] of Object.entries(data.by_resource)) {
+        for (const f of info.fields) {
+          rows += `<tr>
+            <td><strong>${rt}</strong></td>
+            <td><code>${f.field}</code></td>
+            <td><div class="bar-row"><div class="bar-bg"><div class="bar-fg" style="width:${f.mcc_fhir_pct}%; background:var(--accent);"></div></div><strong>${f.mcc_fhir_pct}%</strong></div></td>
+            <td><div class="bar-row"><div class="bar-bg"><div class="bar-fg" style="width:${f.legacy_omoponfhir_pct}%; background:#c2410c;"></div></div><span>${f.legacy_omoponfhir_pct}%</span></div></td>
+            <td><span class="dx-tag ${f.gain_pp > 0 ? "pass" : "Control"}">+${f.gain_pp} pp</span></td>
+          </tr>`;
+        }
+      }
+      document.getElementById("fidelity-tbody").innerHTML = rows;
+    }
+
+    async function loadDqd() {
+      const data = await api("/api/dqd/audit");
+      dqdCache = data.checks;
+      document.getElementById("dqd-headline").innerHTML = `<strong>${data.summary.passed} of ${data.summary.total_checks} checks passed (${data.summary.overall_pass_rate_pct}%)</strong>. Transparently flagged all 56 injected anomalies (DQ-05: 23 unmapped, DQ-10: 12 temporal inversions, DQ-12: 21 SBP outliers).`;
+      renderDqdRows();
+    }
+
+    function renderDqdRows() {
+      const cat = document.getElementById("dqd-cat-filter").value;
+      const list = cat ? dqdCache.filter(c => c.category === cat) : dqdCache;
+      document.getElementById("dqd-tbody").innerHTML = list.map(c => `<tr>
+        <td><code>${c.check_id}</code></td>
+        <td>${c.category}</td>
+        <td>${c.name}</td>
+        <td class="nowrap">${c.violated_records.toLocaleString()} / ${c.total_records.toLocaleString()}</td>
+        <td><strong>${c.pass_rate_pct}%</strong></td>
+        <td><span class="dx-tag ${c.status === "PASS" ? "pass" : "fail"}">${c.status}</span></td>
+      </tr>`).join("");
+    }
+
+    /* VIEW 4: MCP Ontology Search */
+    async function runOntLookup() {
+      const q = document.getElementById("ont-search-input").value.trim();
+      if (!q) return;
+      const d = await api("/api/ontology/search?q=" + encodeURIComponent(q) + "&limit=10");
+      document.getElementById("ont-tbody").innerHTML = d.results.map(r => `<tr>
+        <td><strong>${r.mcc_name}</strong></td>
+        <td><code>${r.source_code}</code></td>
+        <td><code>${r.snomed_code}</code></td>
+        <td>${r.snomed_term}</td>
+        <td><code>${r.omop_concept_id}</code></td>
+      </tr>`).join("") || '<tr><td colspan="5">No matches found.</td></tr>';
+    }
+
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape") {
+        closeDrawer();
+        document.getElementById("filter-popover").classList.remove("open");
+      }
+    });
+    document.addEventListener("click", e => {
+      const pop = document.getElementById("filter-popover");
+      const btn = document.getElementById("btn-add-filter");
+      if (pop.classList.contains("open") && !pop.contains(e.target) && !btn.contains(e.target)) {
+        pop.classList.remove("open");
+      }
+    });
+
+    async function init() {
+      const origin = window.location.origin;
+      const mcpEl = document.getElementById("mcp-snippet");
+      if (mcpEl) {
+        mcpEl.textContent = JSON.stringify({
+          mcpServers: {
+            "mcc-fhir": {
+              command: "python",
+              args: ["-m", "app.mcp_server"],
+              env: { MCC_FHIR_BASE_URL: `${origin}/fhir` }
+            }
+          }
+        }, null, 2);
+      }
+      const [h, ont] = await Promise.all([api("/health"), api("/api/ontology/summary")]);
+      document.getElementById("topbar-right").textContent = `FHIR R4 ${h.fhir_version} · OMOP v${h.omop_cdm_version} · ${h.table_counts.person.toLocaleString()} patients`;
+      catalogItems = [
+        ...ont.categories.map(c => ({ type: "cond", code: c.slug, label: c.name })),
+        { type: "cond", code: "alzheimers_disease", label: "Alzheimer's Disease" },
+        { type: "cond", code: "mci", label: "Mild Cognitive Impairment" },
+        ...ont.procedures.map(p => ({ type: "proc", code: p.snomed_code, label: p.name }))
+      ];
+      await runNLQuery();
+    }
+
+    init();
+  </script>
+</body>
+</html>
